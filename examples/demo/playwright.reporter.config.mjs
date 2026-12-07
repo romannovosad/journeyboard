@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'tests',
+  // The fixture's own tests photograph a static page; they are not screens of the demo.
+  testIgnore: '**/snap-fixture.spec.mjs',
   reporter: [['list'], ['journeyboard/reporter']],
   // journeyShotsDir: '' turns `snap` off here, so only the reporter writes.
   use: { baseURL: 'http://localhost:4173', viewport: { width: 1280, height: 800 }, screenshot: 'on', journeyShotsDir: '' },

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test as base } from '@playwright/test';
 
 import { shotsDir } from '../src/shots.mjs';
+import { imagesReady } from './images.mjs';
 
 export const JOURNEY = '@journey';
 
@@ -24,7 +25,8 @@ export { shotsDir };
  * project or file with `test.use({ journeyboard: { … } })`:
  *   requireTag  a tag every test using snap must carry, e.g. '@journey', so CI can run just those tests
  *   prepare     async (page, testInfo) => …, once before the test body: fix the clock, freeze animations
- *   beforeSnap  async (page) => …, before each picture: wait for fonts or images to settle
+ *   beforeSnap  async (page) => …, before each picture: wait for fonts or data to settle
+ *   imageTimeout  how long, in ms, a test may wait in total for images that never load (default 5000; 0: no wait at all)
  *   mask        CSS selectors to black out on every picture (added to [data-journeyboard-mask])
  *   fullPage    whole scrollable page instead of the viewport (default false)
  *   quality     JPEG quality, 1–100 (default 80)
@@ -52,6 +54,10 @@ export function withSnap(testBase, defaults = {}) {
       const testFile = path.relative(process.cwd(), testInfo.file).split(path.sep).join('/');
       const testTitle = testInfo.titlePath.slice(1).join(' › ');
       let order = 0;
+      // Shared by the test's pictures, so an image that never loads can't use up the test's own timeout. Waits that
+      // end with the images there don't count.
+      const imageTimeout = options.imageTimeout ?? 5000;
+      let imageTimeLeft = imageTimeout;
 
       await use(async (name, call = {}) => {
         const match = NAME.exec(name);
@@ -74,13 +80,25 @@ export function withSnap(testBase, defaults = {}) {
           ...(call.mask ?? []).map((m) => (typeof m === 'string' ? page.locator(m) : m)),
         ];
 
+        const fullPage = call.fullPage ?? options.fullPage ?? false;
+
         if (options.beforeSnap) await options.beforeSnap(page);
+
+        if (imageTimeout > 0) {
+          const start = Date.now();
+
+          // With the time used up, a moment is still enough for images that have loaded.
+          if (!(await imagesReady(page, { fullPage, timeout: Math.max(imageTimeLeft, 100) }))) {
+            console.warn(`[journeyboard] "${name}": took the picture with an image still loading (imageTimeout: ${imageTimeout} ms per test)`);
+            imageTimeLeft -= Date.now() - start;
+          }
+        }
         mkdirSync(path.dirname(file), { recursive: true });
         await page.screenshot({
           path: file,
           type: 'jpeg',
           quality: options.quality ?? 80,
-          fullPage: call.fullPage ?? options.fullPage ?? false,
+          fullPage,
           animations: 'disabled',
           caret: 'hide',
           scale: 'css',

@@ -10,6 +10,8 @@ export interface JourneyboardOptions {
   prepare?: (page: Page, testInfo: TestInfo) => Promise<void> | void;
   /** Runs before each picture. */
   beforeSnap?: (page: Page) => Promise<void> | void;
+  /** How long, in milliseconds, a test may wait in total for images that never load. Default 5000; 0: no wait at all. */
+  imageTimeout?: number;
   /** CSS selectors blacked out on every picture, on top of [data-journeyboard-mask]. */
   mask?: string[];
   /** Whole scrollable page instead of the viewport. Default false. */

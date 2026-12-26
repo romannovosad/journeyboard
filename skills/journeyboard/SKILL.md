@@ -40,7 +40,7 @@ live on a `journeyboard-data` branch of the repository. Full docs: https://githu
 - `from: 'other-flow/step'` draws an arrow from a screen in another flow (where users arrive from).
 - Renaming a screen removes the old name from the board and adds the new one; its history starts over.
 - Make pictures stable: fix the clock in `prepare` (`page.clock.setFixedTime(...)`), wait for fonts in
-  `beforeSnap`, use fixed test data.
+  `beforeSnap`, use fixed test data. `snap` waits for the images in view by itself.
 
 ## Hide personal data
 

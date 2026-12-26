@@ -108,6 +108,12 @@ export const test = withSnap(base, {
 });
 ```
 
+`snap` waits for the images in view to load before it takes the picture, so an icon that arrives late is still in
+it. With `fullPage` it waits for every image on the page, and sets lazy ones to `loading="eager"` so they load. A
+broken image isn't waited for. For images that never load, a test waits five seconds in total (`imageTimeout`, in
+milliseconds); then its pictures are taken anyway, with a warning. Only `<img>` elements of the page itself count.
+Wait for CSS backgrounds, SVG `<image>`s, and images inside iframes or shadow DOM in `beforeSnap`.
+
 ### Hiding personal data
 
 Anything with a `data-journeyboard-mask` attribute is painted over in every picture. Put it on names, emails,

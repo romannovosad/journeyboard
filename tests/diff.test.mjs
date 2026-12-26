@@ -16,16 +16,16 @@ const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtur
 const fixture = (name) => readFileSync(path.join(FIXTURES, `${name}.jpg`));
 const balance = (name) => [{ flow: 'money', step: 'balance', title: 'Balance', body: fixture(name) }];
 
-function seed() {
+function seed(base = 'balance') {
   const data = tempDir('data-');
 
-  publishBaseline({ data, shots: makeShots(balance('balance')), platform: 'web', commit: 'aaaaaaa', subject: 'x (#1)', date: '2026-11-20T10:00:00Z' });
+  publishBaseline({ data, shots: makeShots(balance(base)), platform: 'web', commit: 'aaaaaaa', subject: 'x (#1)', date: '2026-11-20T10:00:00Z' });
 
   return data;
 }
 
-function statusOf(name, tolerance) {
-  const data = seed();
+function statusOf(name, { tolerance, base } = {}) {
+  const data = seed(base);
   const { screens } = classify(readShots(makeShots(balance(name))), readBaseline(data, 'web').screens, {
     baselineDir: path.join(data, 'baseline', 'web'),
     ...(tolerance ? { tolerance } : {}),
@@ -59,9 +59,13 @@ test('a decimal point that turns into a comma reads changed (five pixels at 1x)'
   assert.equal(statusOf('balance-comma'), 'changed');
 });
 
+test('a small icon that is missing reads changed', () => {
+  assert.equal(statusOf('connect-no-icon', { base: 'connect' }), 'changed');
+});
+
 test('the tolerance is a knob: threshold 0 sees the noise, a pixel allowance hides the comma', () => {
-  assert.equal(statusOf('balance-edge-noise', { threshold: 0, maxPixels: 0 }), 'changed');
-  assert.equal(statusOf('balance-comma', { threshold: 40, maxPixels: 10 }), 'unchanged');
+  assert.equal(statusOf('balance-edge-noise', { tolerance: { threshold: 0, maxPixels: 0 } }), 'changed');
+  assert.equal(statusOf('balance-comma', { tolerance: { threshold: 40, maxPixels: 10 } }), 'unchanged');
 });
 
 test('PNG pairs: faint differences pass, strong ones and other sizes do not', () => {

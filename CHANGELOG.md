@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 (2026-12-26)
+
+- `snap` waits for the images in view (with `fullPage`, every image) to load before it takes the picture. After a
+  step change inside an app there is no load event to wait for, so a screen could be captured before its icons had
+  arrived, and the next pull request listed it as changed. A broken image isn't waited for. After `imageTimeout`
+  milliseconds (default 5000) the picture is taken anyway, with a warning.
+
 ## 0.1.3 (2026-11-25)
 
 - A screen counts as changed only when it looks different, not when its bytes differ. JPEG and anti-aliasing

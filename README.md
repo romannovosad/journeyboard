@@ -108,6 +108,10 @@ export const test = withSnap(base, {
 });
 ```
 
+`snap` waits for the images in view to load before it takes the picture, so an icon that arrives late is still in
+it. A broken image isn't waited for, and after five seconds (`imageTimeout`, in milliseconds) the picture is taken
+anyway, with a warning. CSS background images aren't covered: wait for those in `beforeSnap`.
+
 ### Hiding personal data
 
 Anything with a `data-journeyboard-mask` attribute is painted over in every picture. Put it on names, emails,

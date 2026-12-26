@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test as base } from '@playwright/test';
 
 import { shotsDir } from '../src/shots.mjs';
+import { imagesReady } from './images.mjs';
 
 export const JOURNEY = '@journey';
 
@@ -24,7 +25,8 @@ export { shotsDir };
  * project or file with `test.use({ journeyboard: { … } })`:
  *   requireTag  a tag every test using snap must carry, e.g. '@journey', so CI can run just those tests
  *   prepare     async (page, testInfo) => …, once before the test body: fix the clock, freeze animations
- *   beforeSnap  async (page) => …, before each picture: wait for fonts or images to settle
+ *   beforeSnap  async (page) => …, before each picture: wait for fonts or data to settle
+ *   imageTimeout  how long, in ms, a picture may wait for its images to load (default 5000; 0 does not wait)
  *   mask        CSS selectors to black out on every picture (added to [data-journeyboard-mask])
  *   fullPage    whole scrollable page instead of the viewport (default false)
  *   quality     JPEG quality, 1–100 (default 80)
@@ -74,13 +76,20 @@ export function withSnap(testBase, defaults = {}) {
           ...(call.mask ?? []).map((m) => (typeof m === 'string' ? page.locator(m) : m)),
         ];
 
+        const fullPage = call.fullPage ?? options.fullPage ?? false;
+        const imageTimeout = options.imageTimeout ?? 5000;
+
         if (options.beforeSnap) await options.beforeSnap(page);
+
+        if (!(await imagesReady(page, { fullPage, timeout: imageTimeout }))) {
+          console.warn(`[journeyboard] "${name}": an image was still loading after ${imageTimeout} ms; took the picture without it`);
+        }
         mkdirSync(path.dirname(file), { recursive: true });
         await page.screenshot({
           path: file,
           type: 'jpeg',
           quality: options.quality ?? 80,
-          fullPage: call.fullPage ?? options.fullPage ?? false,
+          fullPage,
           animations: 'disabled',
           caret: 'hide',
           scale: 'css',

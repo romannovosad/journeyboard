@@ -3,12 +3,12 @@
   "branch": "fix/snap-waits-for-images",
   "slug": "fix~snap-waits-for-images",
   "pr": 14,
-  "commit": "4ef4c3e6896565ff02651e67bcd834016581cf23",
-  "publishedAt": "2026-12-26T18:54:27Z",
+  "commit": "1993f904c4ffa0e85b325d0e33d61dd184737f20",
+  "publishedAt": "2026-12-26T18:59:19Z",
   "platforms": {
     "web": {
-      "commit": "4ef4c3e6896565ff02651e67bcd834016581cf23",
-      "publishedAt": "2026-12-26T18:54:27Z",
+      "commit": "1993f904c4ffa0e85b325d0e33d61dd184737f20",
+      "publishedAt": "2026-12-26T18:59:19Z",
       "baselineCommit": "927af44a18fd8853e28cc8a85dff0055b188d6b9",
       "screens": [
         {

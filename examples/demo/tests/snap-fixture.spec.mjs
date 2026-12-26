@@ -270,18 +270,18 @@ test.describe('snap fixture', () => {
         expect(existsSync(path.join(dir, 'fixture', 'stuck-image.jpg'))).toBe(true);
       });
 
-      test('images that do load leave the time for later pictures alone', { tag: JOURNEY }, async ({ page, snap }) => {
-        await serveSlowly(page, 200); // under the 300 ms each time, well over it in total
-
-        for (const step of ['slow-one', 'slow-two', 'slow-three', 'slow-four']) {
-          await page.setContent(`<body style="margin: 0"><img src="${ICON}?${step}"></body>`, { waitUntil: 'commit' });
-          await snap(`fixture/${step}`);
-          expect(await hasIconAt(page, path.join(dir, 'fixture', `${step}.jpg`), 20, 20), step).toBe(true);
-        }
-      });
-
       test.describe('on every screen', () => {
         test.use({ journeyboard: { requireTag: JOURNEY, imageTimeout: 1500 } });
+
+        test('images that do load leave the time for later pictures alone', { tag: JOURNEY }, async ({ page, snap }) => {
+          await serveSlowly(page, 500); // well under the 1500 ms each time, over it in total
+
+          for (const step of ['slow-one', 'slow-two', 'slow-three', 'slow-four']) {
+            await page.setContent(`<body style="margin: 0"><img src="${ICON}?${step}"></body>`, { waitUntil: 'commit' });
+            await snap(`fixture/${step}`);
+            expect(await hasIconAt(page, path.join(dir, 'fixture', `${step}.jpg`), 20, 20), step).toBe(true);
+          }
+        });
 
         test('costs the test imageTimeout once, not once per picture', { tag: JOURNEY }, async ({ page, snap }) => {
           await page.route(ICON, () => {});

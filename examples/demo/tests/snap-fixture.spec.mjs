@@ -15,7 +15,7 @@ const RED_SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="4
 
 /** Serves ICON after `delay` ms, the way a real page's icon arrives after the screen it belongs to. */
 const serveSlowly = (page, delay) =>
-  page.route(ICON, async (route) => {
+  page.route(`${ICON}*`, async (route) => {
     await new Promise((done) => setTimeout(done, delay));
     await route.fulfill({ contentType: 'image/svg+xml', body: RED_SQUARE });
   });
@@ -183,9 +183,6 @@ test.describe('snap fixture', () => {
         await page.setContent('<body style="margin: 0"><img src="http://images.test/first.svg"></body>', { waitUntil: 'commit' });
         await page.evaluate((html) => {
           setTimeout(() => {
-            const [old] = document.images;
-
-            old.src = 'data:,';
             document.body.innerHTML = html;
           }, 200);
         }, icon());
@@ -202,7 +199,7 @@ test.describe('snap fixture', () => {
             contentType: 'text/html',
             body: route.request().url().endsWith('/start')
               ? `<body><img src="http://images.test/first.svg"><script>setTimeout(() => location.assign('/end'), 200)</script></body>`
-              : `<body style="margin: 0">${icon()}</body>`,
+              : `<body style="margin: 0">${icon()}<div style="height: 9000px"></div><img src="http://images.test/first.svg"></body>`,
           })
         );
         await page.goto('http://app.test/start', { waitUntil: 'commit' });
@@ -271,6 +268,16 @@ test.describe('snap fixture', () => {
 
         expect(Date.now() - start).toBeGreaterThanOrEqual(290);
         expect(existsSync(path.join(dir, 'fixture', 'stuck-image.jpg'))).toBe(true);
+      });
+
+      test('images that do load leave the time for later pictures alone', { tag: JOURNEY }, async ({ page, snap }) => {
+        await serveSlowly(page, 200); // under the 300 ms each time, well over it in total
+
+        for (const step of ['slow-one', 'slow-two', 'slow-three', 'slow-four']) {
+          await page.setContent(`<body style="margin: 0"><img src="${ICON}?${step}"></body>`, { waitUntil: 'commit' });
+          await snap(`fixture/${step}`);
+          expect(await hasIconAt(page, path.join(dir, 'fixture', `${step}.jpg`), 20, 20), step).toBe(true);
+        }
       });
 
       test.describe('on every screen', () => {

@@ -31,7 +31,8 @@ export async function imagesReady(page, { fullPage = false, timeout }) {
 
         // A closed page is the screenshot's to report.
         if (page.isClosed() || failures === MAX_FAILURES) return true;
-        await page.waitForLoadState().catch(() => {});
+        // Not the load event: it waits for images out of view too.
+        await page.waitForLoadState('domcontentloaded').catch(() => {});
       }
     }
 
@@ -69,8 +70,18 @@ async function waitForImages(fullPage) {
 
   const loaded = wanted.every((image) => image.complete);
 
+  // An image a re-render takes away may never settle, so that ends the pass too.
+  let removals;
+  const removed = new Promise((resolve) => {
+    removals = new MutationObserver(() => {
+      if (wanted.some((image) => !image.isConnected)) resolve();
+    });
+    removals.observe(document, { childList: true, subtree: true });
+  });
+
   // decode() waits for the download and the decoding, and rejects when the image is broken.
-  await Promise.all(wanted.map((image) => image.decode().catch(() => {})));
+  await Promise.race([Promise.all(wanted.map((image) => image.decode().catch(() => {}))), removed]);
+  removals.disconnect();
 
   return loaded;
 }

@@ -4,8 +4,9 @@
 
 - `snap` waits for the images in view (with `fullPage`, every image) to load before it takes the picture. After a
   step change inside an app there is no load event to wait for, so a screen could be captured before its icons had
-  arrived, and the next pull request listed it as changed. A broken image isn't waited for. After `imageTimeout`
-  milliseconds (default 5000) the picture is taken anyway, with a warning.
+  arrived, and the next pull request listed it as changed. A broken image isn't waited for. One test's
+  pictures wait `imageTimeout` milliseconds in total at most (default 5000); after that they are taken anyway,
+  with a warning.
 
 ## 0.1.3 (2026-11-25)
 

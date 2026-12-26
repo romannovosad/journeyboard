@@ -10,7 +10,7 @@ export interface JourneyboardOptions {
   prepare?: (page: Page, testInfo: TestInfo) => Promise<void> | void;
   /** Runs before each picture. */
   beforeSnap?: (page: Page) => Promise<void> | void;
-  /** How long, in milliseconds, a picture may wait for its images to load. Default 5000; 0 does not wait. */
+  /** How long, in milliseconds, one test's pictures together may wait for images to load. Default 5000; 0: no wait. */
   imageTimeout?: number;
   /** CSS selectors blacked out on every picture, on top of [data-journeyboard-mask]. */
   mask?: string[];

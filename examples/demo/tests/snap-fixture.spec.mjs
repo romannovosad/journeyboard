@@ -162,6 +162,71 @@ test.describe('snap fixture', () => {
         expect(await hasIconAt(page, picture('frozen-clock'), 20, 20)).toBe(true);
       });
 
+      test('waits for the fallback a broken image switches to', { tag: JOURNEY }, async ({ page, snap }) => {
+        await serveSlowly(page, 500);
+        await page.route('http://images.test/broken.svg', async (route) => {
+          await new Promise((done) => setTimeout(done, 200));
+          await route.abort();
+        });
+        await page.setContent(
+          `<body style="margin: 0"><img src="http://images.test/broken.svg" onerror="this.onerror = null; this.src = '${ICON}'"></body>`,
+          { waitUntil: 'commit' }
+        );
+        await snap('fixture/fallback-image');
+
+        expect(await hasIconAt(page, picture('fallback-image'), 20, 20)).toBe(true);
+      });
+
+      test('waits for an image that replaces another', { tag: JOURNEY }, async ({ page, snap }) => {
+        await serveSlowly(page, 600);
+        await page.route('http://images.test/first.svg', () => {});
+        await page.setContent('<body style="margin: 0"><img src="http://images.test/first.svg"></body>', { waitUntil: 'commit' });
+        await page.evaluate((html) => {
+          setTimeout(() => {
+            const [old] = document.images;
+
+            old.src = 'data:,';
+            document.body.innerHTML = html;
+          }, 200);
+        }, icon());
+        await snap('fixture/replaced-image');
+
+        expect(await hasIconAt(page, picture('replaced-image'), 20, 20)).toBe(true);
+      });
+
+      test('waits for the images of a page it is redirected to', { tag: JOURNEY }, async ({ page, snap }) => {
+        await serveSlowly(page, 500);
+        await page.route('http://images.test/first.svg', () => {});
+        await page.route('http://app.test/*', (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: route.request().url().endsWith('/start')
+              ? `<body><img src="http://images.test/first.svg"><script>setTimeout(() => location.assign('/end'), 200)</script></body>`
+              : `<body style="margin: 0">${icon()}</body>`,
+          })
+        );
+        await page.goto('http://app.test/start', { waitUntil: 'commit' });
+        await page.locator('img').waitFor({ state: 'attached' });
+        await snap('fixture/redirected');
+
+        expect(page.url()).toBe('http://app.test/end');
+        expect(await hasIconAt(page, picture('redirected'), 20, 20)).toBe(true);
+      });
+
+      test('loaded images need no IntersectionObserver, which a test may have stubbed', { tag: JOURNEY }, async ({ page, snap }) => {
+        await serveSlowly(page, 0);
+        await page.setContent(`<body style="margin: 0">${icon()}</body>`);
+        await page.evaluate(() => {
+          window.IntersectionObserver = class {
+            observe() {}
+            disconnect() {}
+          };
+        });
+        await snap('fixture/stubbed-observer');
+
+        expect(await hasIconAt(page, picture('stubbed-observer'), 20, 20)).toBe(true);
+      });
+
       test('a broken image does not hold the picture up', { tag: JOURNEY }, async ({ page, snap }) => {
         await page.route(ICON, (route) => route.abort());
         await page.setContent(`<body>${icon()}<img></body>`);
@@ -206,6 +271,22 @@ test.describe('snap fixture', () => {
 
         expect(Date.now() - start).toBeGreaterThanOrEqual(290);
         expect(existsSync(path.join(dir, 'fixture', 'stuck-image.jpg'))).toBe(true);
+      });
+
+      test.describe('on every screen', () => {
+        test.use({ journeyboard: { requireTag: JOURNEY, imageTimeout: 1500 } });
+
+        test('costs the test imageTimeout once, not once per picture', { tag: JOURNEY }, async ({ page, snap }) => {
+          await page.route(ICON, () => {});
+          await page.setContent(`<body><img src="${ICON}"></body>`, { waitUntil: 'commit' });
+          const start = Date.now();
+
+          for (const step of ['stuck-one', 'stuck-two', 'stuck-three', 'stuck-four']) await snap(`fixture/${step}`);
+
+          // Four full waits would be 6 s.
+          expect(Date.now() - start).toBeLessThan(4000);
+          expect(existsSync(path.join(dir, 'fixture', 'stuck-four.jpg'))).toBe(true);
+        });
       });
     });
 
